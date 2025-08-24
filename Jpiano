@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Piano Interactivo</title>
+    <!-- Incluye la biblioteca Tone.js para generar el sonido del piano -->
+    <script src="https://unpkg.com/tone@14.9.11/build/Tone.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f0f0f5;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden; /* Evita el scroll horizontal */
+        }
+
+        .container {
+            text-align: center;
+            padding: 20px;
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            max-width: 90vw;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 2.5em;
+        }
+
+        .instructions {
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 1.1em;
+        }
+
+        .piano-container {
+            position: relative;
+            display: inline-block;
+            border-radius: 10px;
+            padding: 2px;
+            background-color: #333;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            -webkit-user-select: none; /* Deshabilita la selección de texto */
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        .key-row {
+            display: flex;
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .key {
+            position: relative;
+            width: 60px;
+            height: 200px;
+            border: 1px solid #000;
+            cursor: pointer;
+            transition: transform 0.1s ease-out, box-shadow 0.1s ease-out;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .white-key {
+            background-color: #fff;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+            z-index: 1;
+        }
+
+        .black-key {
+            background-color: #1a1a1a;
+            width: 35px;
+            height: 120px;
+            z-index: 2;
+            position: absolute;
+            left: 0;
+            top: -1px;
+            border-radius: 0 0 5px 5px;
+            box-shadow: 0 3px 5px rgba(0, 0, 0, 0.4);
+            transform: translateX(-50%);
+        }
+
+        /* Posicionamiento de las teclas negras */
+        .white-key:nth-of-type(1) + .black-key { left: 75px; } /* C# */
+        .white-key:nth-of-type(2) + .black-key { left: 135px; } /* D# */
+        .white-key:nth-of-type(4) + .black-key { left: 255px; } /* F# */
+        .white-key:nth-of-type(5) + .black-key { left: 315px; } /* G# */
+        .white-key:nth-of-type(6) + .black-key { left: 375px; } /* A# */
+
+        /* Efecto al presionar la tecla */
+        .key.playing {
+            transform: scale(0.98);
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .white-key.playing {
+            background-color: #e0e0e0;
+        }
+
+        .black-key.playing {
+            background-color: #000;
+        }
+        
+        /* Etiqueta de la tecla del teclado */
+        .key-label {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-weight: bold;
+            color: #999;
+            font-size: 1.2em;
+        }
+
+        .black-key .key-label {
+            color: #666;
+            font-size: 1em;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            h1 {
+                font-size: 1.8em;
+            }
+            .instructions {
+                font-size: 1em;
+            }
+            .key {
+                width: 45px;
+                height: 150px;
+            }
+            .black-key {
+                width: 28px;
+                height: 90px;
+            }
+            .white-key:nth-of-type(1) + .black-key { left: 56px; }
+            .white-key:nth-of-type(2) + .black-key { left: 101px; }
+            .white-key:nth-of-type(4) + .black-key { left: 191px; }
+            .white-key:nth-of-type(5) + .black-key { left: 236px; }
+            .white-key:nth-of-type(6) + .black-key { left: 281px; }
+            .key-label {
+                font-size: 0.9em;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Mi Piano</h1>
+    <p class="instructions">¡Toca una tecla del teclado o haz clic en las teclas para tocar!</p>
+    
+    <div class="piano-container">
+        <!-- Fila de teclas blancas -->
+        <div class="key-row">
+            <div class="key white-key" data-note="C4" data-key="A"><span class="key-label">A</span></div>
+            <div class="key black-key" data-note="C#4" data-key="W"><span class="key-label">W</span></div>
+            <div class="key white-key" data-note="D4" data-key="S"><span class="key-label">S</span></div>
+            <div class="key black-key" data-note="D#4" data-key="E"><span class="key-label">E</span></div>
+            <div class="key white-key" data-note="E4" data-key="D"><span class="key-label">D</span></div>
+            <div class="key white-key" data-note="F4" data-key="F"><span class="key-label">F</span></div>
+            <div class="key black-key" data-note="F#4" data-key="T"><span class="key-label">T</span></div>
+            <div class="key white-key" data-note="G4" data-key="G"><span class="key-label">G</span></div>
+            <div class="key black-key" data-note="G#4" data-key="Y"><span class="key-label">Y</span></div>
+            <div class="key white-key" data-note="A4" data-key="H"><span class="key-label">H</span></div>
+            <div class="key black-key" data-note="A#4" data-key="U"><span class="key-label">U</span></div>
+            <div class="key white-key" data-note="B4" data-key="J"><span class="key-label">J</span></div>
+            <div class="key white-key" data-note="C5" data-key="K"><span class="key-label">K</span></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Inicializa la librería de audio Tone.js y el sintetizador
+    const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+
+    // Mapeo de las teclas del teclado a notas musicales
+    const keyMap = {
+        'a': 'C4',
+        'w': 'C#4',
+        's': 'D4',
+        'e': 'D#4',
+        'd': 'E4',
+        'f': 'F4',
+        't': 'F#4',
+        'g': 'G4',
+        'y': 'G#4',
+        'h': 'A4',
+        'u': 'A#4',
+        'j': 'B4',
+        'k': 'C5'
+    };
+
+    // Almacena las teclas que están actualmente presionadas para evitar repeticiones
+    const pressedKeys = new Set();
+    
+    // Obtiene todas las teclas del piano del DOM
+    const keys = document.querySelectorAll('.key');
+
+    /**
+     * Toca una nota del piano.
+     * @param {string} note - La nota a tocar (ej. 'C4').
+     */
+    function playNote(note) {
+        // La sintaxis de Tone.js para tocar una nota.
+        // El primer argumento es la nota, el segundo es la duración. '8n' es una octava.
+        synth.triggerAttackRelease(note, '8n');
+    }
+
+    /**
+     * Aplica el estilo 'playing' a una tecla.
+     * @param {HTMLElement} keyElement - El elemento de la tecla del DOM.
+     */
+    function pressKey(keyElement) {
+        if (keyElement && !keyElement.classList.contains('playing')) {
+            keyElement.classList.add('playing');
+        }
+    }
+
+    /**
+     * Remueve el estilo 'playing' de una tecla.
+     * @param {HTMLElement} keyElement - El elemento de la tecla del DOM.
+     */
+    function releaseKey(keyElement) {
+        if (keyElement) {
+            keyElement.classList.remove('playing');
+        }
+    }
+
+    // Maneja los eventos de teclado
+    window.addEventListener('keydown', (event) => {
+        const key = event.key.toLowerCase();
+        // Evita que la nota se toque repetidamente si la tecla se mantiene presionada
+        if (!pressedKeys.has(key) && keyMap[key]) {
+            // Marca la tecla como presionada
+            pressedKeys.add(key);
+            
+            // Obtiene el elemento de la tecla del DOM usando el atributo data-key
+            const keyElement = document.querySelector(`.key[data-key="${key.toUpperCase()}"]`);
+            
+            // Si el sintetizador no está encendido, lo inicia. Esto es necesario para la reproducción de audio en algunos navegadores.
+            if (Tone.context.state !== 'running') {
+                Tone.context.resume();
+            }
+
+            // Toca la nota y aplica el estilo
+            playNote(keyMap[key]);
+            pressKey(keyElement);
+        }
+    });
+
+    window.addEventListener('keyup', (event) => {
+        const key = event.key.toLowerCase();
+        if (pressedKeys.has(key)) {
+            // Remueve la tecla del conjunto de teclas presionadas
+            pressedKeys.delete(key);
+            
+            // Remueve el estilo de la tecla
+            const keyElement = document.querySelector(`.key[data-key="${key.toUpperCase()}"]`);
+            releaseKey(keyElement);
+        }
+    });
+
+    // Maneja los eventos del mouse (clic) y tacto
+    keys.forEach(key => {
+        key.addEventListener('mousedown', (event) => {
+            // Evita que se disparen eventos de mouse y tacto simultáneamente
+            if (event.pointerType === 'mouse') {
+                const note = key.dataset.note;
+                playNote(note);
+                pressKey(key);
+            }
+        });
+        
+        // Maneja el evento de soltar el clic
+        key.addEventListener('mouseup', () => {
+            releaseKey(key);
+        });
+
+        // Maneja el evento de salir del área de la tecla con el mouse
+        key.addEventListener('mouseleave', () => {
+            releaseKey(key);
+        });
+
+        // Maneja el evento de tocar la tecla en dispositivos táctiles
+        key.addEventListener('touchstart', (event) => {
+            event.preventDefault(); // Previene el comportamiento predeterminado del navegador
+            const note = key.dataset.note;
+            playNote(note);
+            pressKey(key);
+        }, { passive: false }); // `passive: false` para permitir el `preventDefault`
+
+        // Maneja el evento de soltar la tecla en dispositivos táctiles
+        key.addEventListener('touchend', () => {
+            releaseKey(key);
+        });
+    });
+</script>
+</body>
+</html>
+
